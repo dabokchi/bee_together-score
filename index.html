@@ -514,12 +514,23 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     }
   }
 
+  function queenOwner() {
+    for (var i = 0; i < state.count; i++) {
+      if (state.players[i][state.mode].queen > 0) return i;
+    }
+    return -1;
+  }
+
   function bindStep(btn, idx, item, dir) {
     var timer = null, delay = null;
     function once() {
       var p = state.players[idx][state.mode];
       var v = p[item.key] + dir;
       if (v < 0 || v > item.max) return false;
+      if (item.key === 'queen' && dir > 0) {
+        var qo = queenOwner();
+        if (qo !== -1 && qo !== idx) return false;
+      }
       p[item.key] = v;
       if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
       syncAll();
@@ -570,15 +581,20 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
 
   function syncCard(i) {
     var r = refs[i], p = state.players[i], key, row;
+    var qo = queenOwner();
     for (key in r.rows) {
       row = r.rows[key];
       var n = p[state.mode][key];
+      var queenTakenByOther = (key === 'queen' && qo !== -1 && qo !== i);
       row.val.textContent = n;
       var st = subText(row, n);
+      if (queenTakenByOther) {
+        st = [state.players[qo].name + '님이 보유 중', ''];
+      }
       row.sub.textContent = st[0];
       row.sub.className = st[1];
       row.minus.disabled = n <= 0;
-      row.plus.disabled = n >= row.item.max;
+      row.plus.disabled = n >= row.item.max || queenTakenByOther;
     }
     var guard = guardianSet();
     r.total.textContent = total(i, guard[i]);
