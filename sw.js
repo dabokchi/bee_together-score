@@ -1,6 +1,6 @@
 /* 비투게더 점수계산기 — 오프라인에서도 열리도록 앱 껍데기만 캐시한다.
    index.html 은 네트워크 우선(수정본이 바로 반영), 나머지 자산은 캐시 우선. */
-const CACHE = 'beetogether-score-v4';
+const CACHE = 'beetogether-score-v5';
 const SHELL = [
   './',
   './index.html',

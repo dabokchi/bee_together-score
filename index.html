@@ -123,6 +123,61 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
 .banner.ok{background:var(--green-l); border:1px solid #CBE3C9; color:var(--green-d)}
 .banner.ok b{font-family:var(--font-d); font-weight:400}
 
+/* ── 사진 자동 계산 ─────────────────────────────── */
+.btn-photo{display:flex; align-items:center; gap:11px; width:100%; min-height:64px; padding:10px 14px;
+  border-radius:15px; text-align:left; background:linear-gradient(135deg,#FFDA82,#FFBE3C); color:#5A3A1A;
+  box-shadow:0 3px 10px rgba(197,124,14,.26); transition:transform .06s}
+.btn-photo:active{transform:scale(.985)}
+.btn-photo .ico{font-size:25px; line-height:1; flex:0 0 auto}
+.btn-photo .txt{flex:1 1 auto; min-width:0}
+.btn-photo b{display:block; font-family:var(--font-d); font-size:17px; font-weight:400}
+.btn-photo small{display:block; font-size:11.5px; color:#8A5510; margin-top:2px}
+.btn-photo[disabled]{opacity:.5; box-shadow:none}
+.btn-photo.ghost{justify-content:center; min-height:48px; margin-top:10px; background:#fff;
+  border:1.5px dashed #E4CFA8; box-shadow:none}
+.btn-photo.ghost b{font-size:14px; color:#8A5A16}
+.photo-desc{margin:0 0 10px; font-size:12px; color:var(--brown-m); line-height:1.5}
+.photodiv{display:flex; align-items:center; gap:8px; margin:14px 0 12px;
+  font-family:var(--font-d); font-size:11px; color:var(--brown-l); letter-spacing:.03em}
+.photodiv::before,.photodiv::after{content:""; flex:1 1 auto; height:1px; background:var(--line)}
+
+.loadmask{position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+  padding:22px; background:rgba(74,46,12,.38); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
+.loadmask[hidden]{display:none}
+.loadbox{width:100%; max-width:290px; padding:22px 20px; border-radius:20px; background:#FFFDF9; text-align:center;
+  box-shadow:0 12px 34px rgba(74,46,12,.34)}
+.loadbox b{display:block; font-family:var(--font-d); font-size:16.5px; font-weight:400; color:var(--brown)}
+.loadbox small{display:block; margin-top:7px; font-size:12px; color:var(--brown-l); line-height:1.5}
+.spinner{width:40px; height:40px; margin:0 auto 13px; border-radius:50%;
+  border:4px solid #FFE9C2; border-top-color:var(--honey); animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.miniboard{position:relative; margin:0 auto 4px; transform-origin:top center}
+.mcell{position:absolute; display:flex; align-items:center; justify-content:center; padding:0;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  box-shadow:inset 0 0 0 1px rgba(74,46,12,.16); transition:transform .1s}
+.mcell img{width:60%; height:auto; pointer-events:none}
+.mcell.sel{z-index:2; transform:scale(1.08); box-shadow:inset 0 0 0 3px #fff}
+.minisum{margin:9px 0 0; text-align:center; font-size:11.5px; line-height:1.6; color:var(--brown-m)}
+.minisum b{font-family:var(--font-d); font-weight:400; color:var(--brown)}
+.miniwarn{margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--red-l); border:1px solid #F2CFC5;
+  color:#A73A22; font-size:11.5px; line-height:1.5}
+.editor{margin-top:11px; padding-top:10px; border-top:1px dashed #F4E9D6}
+#gridCard{scroll-margin-top:66px}
+.editor[hidden]{display:none}
+.edrow{display:flex; align-items:center; gap:8px; margin-bottom:7px}
+.edrow:last-child{margin-bottom:0}
+.edrow > span{flex:0 0 27px; font-family:var(--font-d); font-size:11.5px; color:var(--brown-l)}
+.edchips{display:flex; gap:5px; flex:1 1 auto; min-width:0}
+.edchip{flex:1 1 0; min-width:0; min-height:44px; border-radius:11px; border:1.5px solid var(--line);
+  background:#FFFCF5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  font-family:var(--font-d); font-size:10.5px; color:var(--brown)}
+.edchip .sw{width:15px; height:15px; border-radius:50%; background:var(--sw)}
+.edchip img{width:19px; height:auto}
+.edchip[aria-pressed="true"]{border-color:var(--honey); background:var(--honey-pale); box-shadow:inset 0 0 0 1px var(--honey)}
+.mtoggle{margin-left:auto; padding:5px 9px; border-radius:999px; background:#F7ECDA; color:var(--brown-m);
+  font-family:var(--font-d); font-size:11px}
+
 /* ── 플레이어 카드 ─────────────────────────────── */
 #players{margin-top:12px}
 .pcard{margin:0 12px 12px; scroll-margin-top:80px; background:var(--card); border:1.5px solid var(--line); border-radius:18px;
@@ -228,8 +283,15 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   </div>
 
   <main>
-    <!-- 인원 · 모드 -->
-    <section class="card">
+    <!-- 사진 자동 계산 -->
+    <section class="card" id="photoCard">
+      <button type="button" class="btn-photo" id="btnPhoto">
+        <span class="ico">📷</span>
+        <span class="txt"><b>사진 찍어 자동 계산</b><small>보드판을 위에서 한 장 찍으면 37칸을 읽어 채워요</small></span>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" aria-label="보드판 사진 선택" class="sr">
+      <div id="photoStatus"></div>
+      <div class="photodiv">직접 입력하기</div>
       <div class="field">
         <label>플레이 인원</label>
         <div class="seg" id="segCount">
@@ -245,6 +307,26 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
         </div>
       </div>
       <p class="modehint" id="modeHint"></p>
+    </section>
+
+    <!-- 인식 결과 확인 · 보정 -->
+    <section class="card" id="gridCard" hidden>
+      <div class="card-h">
+        <span class="step">확인</span>
+        <h2>인식 결과 확인</h2>
+        <button type="button" class="mtoggle" id="gridToggle">접기</button>
+      </div>
+      <p class="photo-desc" id="gridDesc">잘못 읽힌 칸이 있으면 칸을 누른 뒤 색·종류를 골라 주세요. 고치면 점수가 바로 다시 계산돼요.</p>
+      <div id="gridBody">
+        <div class="miniboard" id="miniBoard"></div>
+        <p class="minisum" id="miniSum"></p>
+        <div class="miniwarn" id="miniWarn" hidden></div>
+        <div class="editor" id="editor" hidden>
+          <div class="edrow"><span>색</span><div class="edchips" id="edColors"></div></div>
+          <div class="edrow"><span>종류</span><div class="edchips" id="edTypes"></div></div>
+        </div>
+      </div>
+      <button type="button" class="btn-photo ghost" id="btnPhoto2"><b>📷 다시 찍기</b></button>
     </section>
 
     <!-- STEP 1 -->
@@ -300,6 +382,14 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   </main>
 </div>
 
+<div class="loadmask" id="loadMask" hidden>
+  <div class="loadbox">
+    <div class="spinner"></div>
+    <b>보드판을 읽고 있어요...</b>
+    <small>사진을 분석하는 데 5~10초 걸려요.<br>잠시만 기다려 주세요.</small>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -323,7 +413,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     { key: 'larva',  label: '애벌레',     unit: 1, max: 2 },
     { key: 'queen',  label: '여왕벌',     unit: 5, max: 1 },
     { key: 'env',    label: '환경 행동',  unit: 3, max: 3 },
-    { key: 'flower', label: '꽃',         unit: 0, max: 3, hint: '점수 0 · 최다 보유 시 +3' },
+    { key: 'flower', label: '꽃',         unit: 0, max: 4, hint: '점수 0 · 최다 보유 시 +3' },
     { key: 'poll',   label: '화분매개',   unit: 2, max: 5, group: '보너스', hint: '꽃에 맞닿은 일벌 1마리당 +2' },
     { key: 'brood',  label: '군집 보육',  unit: 2, max: 5, hint: '맞닿은 애벌레 한 쌍당 +2' }
   ];
@@ -331,6 +421,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   var state = {
     mode: 'easy',
     count: 4,
+    board: null,               // 사진으로 읽은 37칸 (없으면 null)
     missions: { queen: false, flower: false, env: false },
     players: P.map(function (p) {
       return {
@@ -400,6 +491,331 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   function missionOk() {
     var m = state.missions;
     return m.queen && m.flower && m.env;
+  }
+
+  // ── 사진 인식 (보드판 → 자동 계산) ───────────────────
+  var VISION_URL = 'https://script.google.com/macros/s/AKfycbx-n5w6Q4zAm4Q9Fkz8V8OHjsxzf1E8N9EnvDJIcK0HEPmEWmQNOBLZfsXIsy05Eaj_Sg/exec';
+  var ROWW = [4, 5, 6, 7, 6, 5, 4];          // 행별 칸 수(위→아래)
+  var TCOL = ['Y', 'B', 'G', 'R'];            // 플레이어 순서와 같은 색 순서
+  var TNAME = { F: '꽃', W: '일벌', L: '애벌레', E: '환경', Q: '여왕' };
+  var TIMG = { F: 'flower.png', W: 'worker.png', L: 'larva.png', E: 'env.png', Q: 'queen.png' };
+  var OUTER = [[0, 0], [0, 3], [3, 0], [3, 6], [6, 0], [6, 3]];   // 바깥쪽 꽃 칸 6곳
+  var selected = null;                        // 미니 보드판에서 고른 칸 [r,c]
+
+  function startX(r) { return (7 - ROWW[r]) / 2; }
+
+  // 육각 이웃 6칸 — 같은 행 좌우 1칸, 위·아래 행에서 중심 차 0.5칸
+  function neighbors(r, c) {
+    var x = startX(r) + c, out = [], dr, nr, nc, dx, j;
+    for (dr = -1; dr <= 1; dr++) {
+      nr = r + dr;
+      if (nr < 0 || nr > 6) continue;
+      for (nc = 0; nc < ROWW[nr]; nc++) {
+        dx = Math.abs(startX(nr) + nc - x);
+        if (dr === 0 ? dx === 1 : dx === 0.5) { out.push([nr, nc]); }
+      }
+    }
+    return out;
+  }
+
+  function countType(rows, type) {
+    var n = 0, r, c;
+    for (r = 0; r < 7; r++) for (c = 0; c < ROWW[r]; c++) if (rows[r][c].type === type) n++;
+    return n;
+  }
+
+  // rows → 색별 통계(poll·brood·streak 포함)
+  function analyzeBoard(rows) {
+    var stat = {}, i, r, c, j, k, cell, nb, col, s, key, id, stack, cur, cn, cid, n2, size;
+    for (i = 0; i < 4; i++) stat[TCOL[i]] = { F: 0, W: 0, L: 0, E: 0, Q: 0, poll: 0, brood: 0, streak: 0, tiles: 0 };
+    for (r = 0; r < 7; r++) for (c = 0; c < ROWW[r]; c++) {
+      cell = rows[r][c];
+      stat[cell.color][cell.type]++;
+      stat[cell.color].tiles++;
+    }
+    var seen = {};
+    for (i = 0; i < 4; i++) {
+      col = TCOL[i]; s = stat[col];
+      // 화분매개: 내 일벌 중 이웃한 칸에 꽃(색 무관)이 있는 일벌
+      for (r = 0; r < 7; r++) for (c = 0; c < ROWW[r]; c++) {
+        cell = rows[r][c];
+        if (cell.color !== col || cell.type !== 'W') continue;
+        nb = neighbors(r, c);
+        for (j = 0; j < nb.length; j++) {
+          if (rows[nb[j][0]][nb[j][1]].type === 'F') { s.poll++; break; }
+        }
+      }
+      // 군집 보육: 같은 색 애벌레끼리 맞닿은 쌍 — 쌍마다 1번만 센다
+      var pairs = {};
+      for (r = 0; r < 7; r++) for (c = 0; c < ROWW[r]; c++) {
+        cell = rows[r][c];
+        if (cell.color !== col || cell.type !== 'L') continue;
+        nb = neighbors(r, c);
+        for (j = 0; j < nb.length; j++) {
+          n2 = rows[nb[j][0]][nb[j][1]];
+          if (n2.color !== col || n2.type !== 'L') continue;
+          key = (r < nb[j][0] || (r === nb[j][0] && c < nb[j][1]))
+            ? r + ',' + c + '|' + nb[j][0] + ',' + nb[j][1]
+            : nb[j][0] + ',' + nb[j][1] + '|' + r + ',' + c;
+          pairs[key] = 1;
+        }
+      }
+      s.brood = Object.keys(pairs).length;
+      // 같은 색 연결 덩어리(2칸 이상)의 칸 수 합
+      for (r = 0; r < 7; r++) for (c = 0; c < ROWW[r]; c++) {
+        id = r + ',' + c;
+        if (rows[r][c].color !== col || seen[id]) continue;
+        stack = [[r, c]]; seen[id] = 1; size = 0;
+        while (stack.length) {
+          cur = stack.pop(); size++;
+          cn = neighbors(cur[0], cur[1]);
+          for (j = 0; j < cn.length; j++) {
+            cid = cn[j][0] + ',' + cn[j][1];
+            if (!seen[cid] && rows[cn[j][0]][cn[j][1]].color === col) {
+              seen[cid] = 1; stack.push(cn[j]);
+            }
+          }
+        }
+        if (size >= 2) s.streak += size;
+      }
+    }
+    return stat;
+  }
+
+  function boardMissions(rows, count) {
+    var env = countType(rows, 'E'), ok = true, i;
+    for (i = 0; i < OUTER.length; i++) {
+      if (rows[OUTER[i][0]][OUTER[i][1]].type !== 'F') { ok = false; break; }
+    }
+    return {
+      queen: rows[3][3].type === 'Q',
+      flower: ok,
+      env: env >= count,
+      envCount: env
+    };
+  }
+
+  function clamp(n, max) { return n < 0 ? 0 : (n > max ? max : n); }
+
+  // 읽은 보드판을 state 에 전부 반영한다(이지·노말 두 모드 + 공동 미션)
+  function applyBoard(rows) {
+    state.board = rows;
+    var stat = analyzeBoard(rows), mis = boardMissions(rows, state.count), i, s, p, over = 0;
+    for (i = 0; i < 4; i++) {
+      s = stat[TCOL[i]]; p = state.players[i];
+      p.easy = {
+        queen: clamp(s.Q, 1), env: clamp(s.E, 3), larva: clamp(s.L, 2),
+        worker: clamp(s.W, 5), streak: clamp(s.streak, 15)
+      };
+      p.normal = {
+        worker: clamp(s.W, 5), larva: clamp(s.L, 2), queen: clamp(s.Q, 1), env: clamp(s.E, 3),
+        flower: clamp(s.F, 4), poll: clamp(s.poll, 5), brood: clamp(s.brood, 5)
+      };
+      p.overflow = (s.Q > 1 || s.E > 3 || s.L > 2 || s.W > 5 || s.F > 4 ||
+                    s.poll > 5 || s.brood > 5 || s.streak > 15);
+      if (p.overflow) over++;
+    }
+    setMissions(mis);
+    renderMini();
+    syncAll();
+    return { stat: stat, mis: mis, over: over };
+  }
+
+  function setMissions(m) {
+    state.missions = { queen: !!m.queen, flower: !!m.flower, env: !!m.env };
+    paintMissions();
+    syncStrip();
+    syncRank();
+  }
+
+  function paintMissions() {
+    var b = el.missions.querySelectorAll('.mission'), i, k;
+    for (i = 0; i < b.length; i++) {
+      k = b[i].dataset.m;
+      b[i].setAttribute('aria-pressed', state.missions[k] ? 'true' : 'false');
+    }
+  }
+
+  function renderMini() {
+    if (!state.board) return;
+    el.gridCard.hidden = false;
+    var CW = 44, CH = 50, TOP = 37.5;   // 칸 간격 · 칸 높이 · 행 간격
+    var host = el.miniBoard, r, c, cell, b, img, pi, dark;
+    host.innerHTML = '';
+    for (r = 0; r < 7; r++) {
+      for (c = 0; c < ROWW[r]; c++) {
+        cell = state.board[r][c];
+        pi = TCOL.indexOf(cell.color);
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mcell' + (selected && selected[0] === r && selected[1] === c ? ' sel' : '');
+        b.style.left = ((startX(r) + c) * CW + 1) + 'px';
+        b.style.top = (r * TOP + 2) + 'px';
+        b.style.width = (CW - 2) + 'px';
+        b.style.height = (CH - 4) + 'px';
+        b.style.background = P[pi].color;
+        b.dataset.r = r; b.dataset.c = c;
+        b.setAttribute('aria-label', (r + 1) + '행 ' + (c + 1) + '칸 ' + P[pi].name + ' ' + TNAME[cell.type]);
+        img = document.createElement('img');
+        img.src = 'assets/' + TIMG[cell.type];
+        img.alt = '';
+        dark = ink(P[pi].color) !== '#fff';
+        img.style.filter = dark ? 'brightness(0) opacity(.72)' : 'brightness(0) invert(1)';
+        b.appendChild(img);
+        host.appendChild(b);
+      }
+    }
+    fitMini();
+    el.miniSum.innerHTML = '<b>타일 37칸</b> · 꽃 ' + countType(state.board, 'F') + ' · 일벌 ' +
+      countType(state.board, 'W') + ' · 애벌레 ' + countType(state.board, 'L') +
+      ' · 환경 ' + countType(state.board, 'E') + ' · 여왕 ' + countType(state.board, 'Q');
+    // 값이 물리적 최대치를 넘으면 인식 오류 가능성을 알린다
+    var over = false, i;
+    for (i = 0; i < 4; i++) if (state.players[i].overflow) over = true;
+    el.miniWarn.hidden = !over;
+    el.miniWarn.textContent = over
+      ? '한 사람의 타일 수가 실제 구성(여왕 1·환경 3·애벌레 2·일벌 5·꽃 4)을 넘었어요. 잘못 읽힌 칸을 눌러 고쳐 주세요.'
+      : '';
+    renderEditor();
+  }
+
+  function fitMini() {
+    var host = el.miniBoard, want = 7 * 44, avail = host.parentNode.clientWidth;
+    var sc = (avail > 0 && avail < want) ? avail / want : 1;
+    host.style.width = want + 'px';
+    host.style.height = (6 * 37.5 + 50) + 'px';
+    host.style.transformOrigin = 'top left';
+    host.style.transform = sc < 1 ? 'scale(' + sc + ')' : '';
+    host.style.marginLeft = sc < 1 ? '0' : Math.max(0, (avail - want) / 2) + 'px';
+    if (sc < 1) host.style.height = Math.round((6 * 37.5 + 50) * sc) + 'px';
+  }
+
+  function renderEditor() {
+    if (!selected || !state.board) { el.editor.hidden = true; return; }
+    el.editor.hidden = false;
+    var cell = state.board[selected[0]][selected[1]], i, b, sw;
+    el.edColors.innerHTML = '';
+    for (i = 0; i < 4; i++) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'edchip';
+      b.style.setProperty('--sw', P[i].color);
+      b.setAttribute('aria-pressed', TCOL[i] === cell.color ? 'true' : 'false');
+      b.innerHTML = '<span class="sw"></span>' + P[i].name;
+      b.dataset.col = TCOL[i];
+      el.edColors.appendChild(b);
+    }
+    el.edTypes.innerHTML = '';
+    ['F', 'W', 'L', 'E', 'Q'].forEach(function (t) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'edchip';
+      btn.setAttribute('aria-pressed', t === cell.type ? 'true' : 'false');
+      btn.innerHTML = '<img src="assets/' + TIMG[t] + '" alt="">' + TNAME[t];
+      btn.dataset.type = t;
+      el.edTypes.appendChild(btn);
+    });
+  }
+
+  // ── 사진 → 축소 → 전송 ────────────────────────────
+  function resizePhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var MAX = 1024, url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight;
+        var sc = Math.min(1, MAX / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(im, 0, 0, cw, ch);   // <img> 는 EXIF 방향을 반영해 그려진다
+        var data = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+        URL.revokeObjectURL(url);
+        resolve({ base64: data, mimeType: 'image/jpeg' });
+      };
+      im.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('사진을 열 수 없어요. 다른 사진으로 해보세요.'));
+      };
+      im.src = url;
+    });
+  }
+
+  function normalizeBoard(rows) {
+    var okSizes = rows && rows.length === 7, r, c, cell, col, ty, out = [];
+    if (okSizes) {
+      for (r = 0; r < 7; r++) {
+        if (!Array.isArray(rows[r]) || rows[r].length !== ROWW[r]) { okSizes = false; break; }
+      }
+    }
+    if (!okSizes) throw new Error('보드판 모양(37칸)을 읽지 못했어요. 위에서 정면으로 한 장 더 찍어 주세요.');
+    for (r = 0; r < 7; r++) {
+      out[r] = [];
+      for (c = 0; c < ROWW[r]; c++) {
+        cell = rows[r][c] || {};
+        col = String(cell.color || '').toUpperCase().charAt(0);
+        ty = String(cell.type || '').toUpperCase().charAt(0);
+        if (TCOL.indexOf(col) < 0 || !TNAME[ty]) throw new Error('타일 색·종류를 읽지 못했어요. 조금 더 밝은 곳에서 한 장 더 찍어 주세요.');
+        out[r][c] = { color: col, type: ty };
+      }
+    }
+    return out;
+  }
+
+  function askVision(payload) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
+    return fetch(VISION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ imageBase64: payload.base64, mimeType: payload.mimeType }),
+      signal: ctrl ? ctrl.signal : undefined,
+      redirect: 'follow'
+    }).then(function (res) {
+      return res.text();
+    }).then(function (txt) {
+      clearTimeout(timer);
+      var out;
+      try { out = JSON.parse(txt); } catch (e) { throw new Error('분석 서버 응답을 이해하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+      if (!out || out.ok !== true) throw new Error((out && out.error) || '사진 인식에 실패했어요.');
+      return normalizeBoard(out.board && out.board.rows);
+    }).catch(function (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') throw new Error('분석이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.');
+      if (err instanceof TypeError) throw new Error('분석 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      throw err;
+    });
+  }
+
+  function runPhoto(file) {
+    if (!file) return;
+    if (anyScore() && !confirm('지금 입력한 점수가 사진 결과로 바뀌어요. 계속할까요?')) return;
+    el.photoStatus.innerHTML = '';
+    el.loadMask.hidden = false;
+    resizePhoto(file).then(askVision).then(function (rows) {
+      applyBoard(rows);
+      el.photoStatus.innerHTML = '<div class="banner ok"><span class="bi">✓</span><span><b>사진 분석 완료!</b> ' +
+        state.count + '인 · ' + (state.mode === 'easy' ? '이지' : '노말') + ' 기준으로 점수를 채웠어요.<br>' +
+        (missionOk() ? '3대 공동 미션도 모두 달성했어요.' : '공동 미션은 아래에서 확인해 주세요.') +
+        '</span></div>';
+      el.loadMask.hidden = true;
+      el.gridCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (err) {
+      el.loadMask.hidden = true;
+      el.photoStatus.innerHTML = '<div class="banner warn"><span class="bi">⚠</span><span><b>사진을 읽지 못했어요</b><br>' +
+        esc(err && err.message ? err.message : '알 수 없는 오류') + '</span></div>';
+    });
+  }
+
+  function anyScore() {
+    var i, k, p;
+    for (i = 0; i < 4; i++) {
+      p = state.players[i];
+      for (k in p.easy) if (p.easy[k]) return true;
+      for (k in p.normal) if (p.normal[k]) return true;
+    }
+    return false;
   }
 
   // ── 화면 ────────────────────────────────────────────
@@ -660,6 +1076,55 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     el.envCond = $('#envCond');
     el.segMode = $('#segMode');
     el.segCount = $('#segCount');
+    el.photoStatus = $('#photoStatus');
+    el.photoInput = $('#photoInput');
+    el.btnPhoto = $('#btnPhoto');
+    el.btnPhoto2 = $('#btnPhoto2');
+    el.loadMask = $('#loadMask');
+    el.gridCard = $('#gridCard');
+    el.gridBody = $('#gridBody');
+    el.gridToggle = $('#gridToggle');
+    el.miniBoard = $('#miniBoard');
+    el.miniSum = $('#miniSum');
+    el.miniWarn = $('#miniWarn');
+    el.editor = $('#editor');
+    el.edColors = $('#edColors');
+    el.edTypes = $('#edTypes');
+
+    el.btnPhoto.addEventListener('click', function () { el.photoInput.click(); });
+    el.btnPhoto2.addEventListener('click', function () { el.photoInput.click(); });
+    el.photoInput.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) runPhoto(f);
+    });
+    el.gridToggle.addEventListener('click', function () {
+      var hidden = !el.gridBody.hidden;
+      el.gridBody.hidden = hidden;
+      el.gridToggle.textContent = hidden ? '펼치기' : '접기';
+      document.getElementById('gridDesc').hidden = hidden;
+    });
+    el.miniBoard.addEventListener('click', function (e) {
+      var b = e.target.closest('.mcell');
+      if (!b) return;
+      var r = +b.dataset.r, c = +b.dataset.c;
+      selected = (selected && selected[0] === r && selected[1] === c) ? null : [r, c];
+      renderMini();
+      if (selected) el.editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    el.edColors.addEventListener('click', function (e) {
+      var b = e.target.closest('.edchip');
+      if (!b || !selected) return;
+      state.board[selected[0]][selected[1]].color = b.dataset.col;
+      applyBoard(state.board);
+    });
+    el.edTypes.addEventListener('click', function (e) {
+      var b = e.target.closest('.edchip');
+      if (!b || !selected) return;
+      state.board[selected[0]][selected[1]].type = b.dataset.type;
+      applyBoard(state.board);
+    });
+    window.addEventListener('resize', function () { if (state.board) fitMini(); });
 
     el.segCount.addEventListener('click', function (e) {
       var b = e.target.closest('button');
@@ -667,6 +1132,11 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       var n = +b.dataset.count;
       if (n === state.count) return;
       state.count = n;
+      // 사진으로 채운 판이 있으면 ‘환경 행동 인원수 이상’ 미션을 새 인원으로 다시 판정
+      if (state.board) {
+        state.missions.env = boardMissions(state.board, state.count).env;
+        paintMissions();
+      }
       syncMode();
       syncAll();
     });
@@ -703,6 +1173,10 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       }
       var m = el.missions.querySelectorAll('.mission');
       for (var j = 0; j < m.length; j++) m[j].setAttribute('aria-pressed', 'false');
+      state.board = null;
+      selected = null;
+      el.gridCard.hidden = true;
+      el.photoStatus.innerHTML = '';
       syncAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
