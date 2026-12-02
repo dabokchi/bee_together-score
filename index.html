@@ -522,38 +522,22 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   }
 
   function bindStep(btn, idx, item, dir) {
-    var timer = null, delay = null;
-    function once() {
+    var lastAt = 0;
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      var now = Date.now();
+      if (now - lastAt < 80) return;
+      lastAt = now;
       var p = state.players[idx][state.mode];
       var v = p[item.key] + dir;
-      if (v < 0 || v > item.max) return false;
+      if (v < 0 || v > item.max) return;
       if (item.key === 'queen' && dir > 0) {
         var qo = queenOwner();
-        if (qo !== -1 && qo !== idx) return false;
+        if (qo !== -1 && qo !== idx) return;
       }
       p[item.key] = v;
       if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
       syncAll();
-      return true;
-    }
-    if (!window.PointerEvent) { btn.addEventListener('click', once); return; }
-    btn.addEventListener('pointerdown', function (e) {
-      if (btn.disabled) return;
-      e.preventDefault();
-      if (!once()) return;
-      timer = setTimeout(function () {
-        delay = setInterval(function () { if (!once()) stop(); }, 90);
-      }, 420);
-    });
-    function stop() {
-      clearTimeout(timer); clearInterval(delay); timer = delay = null;
-    }
-    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (ev) {
-      btn.addEventListener(ev, stop);
-    });
-    btn.addEventListener('click', function (e) {
-      // 키보드/보조기기 접근: 포인터가 아닌 클릭만 처리
-      if (e.detail === 0) once();
     });
   }
 
