@@ -386,7 +386,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   <div class="loadbox">
     <div class="spinner"></div>
     <b>보드판을 읽고 있어요...</b>
-    <small>사진을 분석하는 데 5~10초 걸려요.<br>잠시만 기다려 주세요.</small>
+    <small id="loadHint">사진을 분석하는 데 5~10초 걸려요.<br>잠시만 기다려 주세요.</small>
   </div>
 </div>
 
@@ -763,9 +763,33 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     return out;
   }
 
-  function askVision(payload) {
+  // 인식 서버가 잠깐 붐빌 때(503 등)는 바로 에러를 띄우지 않고 짧게 쉬었다 다시 시도한다.
+  var VISION_TRIES = 4;                    // 첫 시도 + 재시도 3회
+  var VISION_WAIT = [700, 1600, 3200];     // 1·2·3번째 재시도 전 대기(ms)
+  var VISION_BUDGET = 110000;              // 전체 재시도 시간 한도(ms)
+  var LOAD_HINT = '사진을 분석하는 데 5~10초 걸려요.<br>잠시만 기다려 주세요.';
+
+  function setLoadHint(html) {
+    var h = document.getElementById('loadHint');
+    if (h) h.innerHTML = html;
+  }
+
+  function visionErr(msg, retryable) {
+    var e = new Error(msg);
+    e.retryable = !!retryable;
+    return e;
+  }
+
+  // 429·5xx(과부하)는 잠시 뒤 다시 하면 대개 풀린다. 사진을 못 읽은 경우는 재시도해도 같다.
+  function isBusy(msg) {
+    return String(msg || '').indexOf('(429)') >= 0 || String(msg || '').indexOf('(500)') >= 0 ||
+      String(msg || '').indexOf('(502)') >= 0 || String(msg || '').indexOf('(503)') >= 0 ||
+      String(msg || '').indexOf('(504)') >= 0;
+  }
+
+  function visionOnce(payload) {
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
     return fetch(VISION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -776,22 +800,47 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       return res.text();
     }).then(function (txt) {
       clearTimeout(timer);
-      var out;
-      try { out = JSON.parse(txt); } catch (e) { throw new Error('분석 서버 응답을 이해하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
-      if (!out || out.ok !== true) throw new Error((out && out.error) || '사진 인식에 실패했어요.');
+      var out = null;
+      try { out = JSON.parse(txt); } catch (e) { out = null; }
+      if (!out) throw visionErr('분석 서버 응답을 이해하지 못했어요. 잠시 뒤 다시 시도해 주세요.', true);
+      if (out.ok !== true) {
+        var msg = String((out && out.error) || '사진 인식에 실패했어요.');
+        if (out.retryable === true || isBusy(msg)) throw visionErr('지금 인식 서버가 잠깐 붐비고 있어요.', true);
+        throw visionErr(msg, false);
+      }
       return normalizeBoard(out.board && out.board.rows);
     }).catch(function (err) {
       clearTimeout(timer);
-      if (err && err.name === 'AbortError') throw new Error('분석이 너무 오래 걸려 멈췄어요. 다시 시도해 주세요.');
-      if (err instanceof TypeError) throw new Error('분석 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      if (err && err.retryable !== undefined) throw err;
+      if (err && err.name === 'AbortError') throw visionErr('분석이 오래 걸려 한 번 멈췄어요. 다시 시도할게요.', true);
+      if (err instanceof TypeError) throw visionErr('분석 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', true);
       throw err;
     });
+  }
+
+  function askVision(payload) {
+    var tries = 0, started = Date.now();
+    function attempt() {
+      tries++;
+      return visionOnce(payload).catch(function (err) {
+        if (!err || !err.retryable) throw err;
+        if (tries >= VISION_TRIES || Date.now() - started > VISION_BUDGET) {
+          throw visionErr('지금 인식 서버가 잠깐 붐비고 있어요. 30초쯤 뒤에 다시 한 번 눌러 주세요.', true);
+        }
+        setLoadHint('인식 서버가 잠깐 붐볐어요.<br>자동으로 다시 시도하는 중… (' + tries + '/' + (VISION_TRIES - 1) + ')');
+        return new Promise(function (resolve) {
+          setTimeout(resolve, VISION_WAIT[tries - 1] || 3000);
+        }).then(attempt);
+      });
+    }
+    return attempt();
   }
 
   function runPhoto(file) {
     if (!file) return;
     if (anyScore() && !confirm('지금 입력한 점수가 사진 결과로 바뀌어요. 계속할까요?')) return;
     el.photoStatus.innerHTML = '';
+    setLoadHint(LOAD_HINT);
     el.loadMask.hidden = false;
     resizePhoto(file).then(askVision).then(function (rows) {
       applyBoard(rows);

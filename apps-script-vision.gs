@@ -1,16 +1,28 @@
 /**
- * 비투게더(Bee Together) 보드판 사진 인식 중계 서버 (Google Apps Script)
+ * 비투게더(Bee Together) 보드판 사진 인식 중계 서버 (Google Apps Script) — v2
+ *
+ * v2 (2026-12-04): Gemini가 순간 과부하로 503("high demand")을 돌려줄 때
+ *   - 같은 모델로 짧게 쉬었다 1회 더 시도하고,
+ *   - 그래도 안 되면 다음 모델로 자동 폴백합니다.
+ *   성공 응답에는 어떤 모델로 읽었는지(model)가 함께 담깁니다.
  *
  * [설정 방법]
- * 1. script.google.com 에서 새 프로젝트 생성 후 이 코드 전체 붙여넣기
- * 2. 왼쪽 톱니바퀴(프로젝트 설정) -> 스크립트 속성 -> 속성 추가:
- *    - 속성: GEMINI_API_KEY
- *    - 값: Google AI Studio(aistudio.google.com/apikey)에서 발급받은 키
- * 3. 오른쪽 위 [배포] -> [새 배포] -> 유형: 웹 앱
- *    - 다음 사용자 권한으로 실행: 나
- *    - 액세스 권한이 있는 사용자: 모든 사용자
- * 4. 생성된 웹 앱 URL(/exec)을 피클에게 전달!
+ * 1. script.google.com 에서 기존 프로젝트를 열고 이 코드 전체로 덮어쓰기
+ * 2. 왼쪽 톱니바퀴(프로젝트 설정) -> 스크립트 속성 -> GEMINI_API_KEY 가 그대로 있는지 확인
+ * 3. 오른쪽 위 [배포] -> [배포 관리] -> 연필(수정) -> 버전: 새 버전 -> [배포]
+ *    (저장만 하고 배포하지 않으면 라이브 /exec 는 예전 코드 그대로입니다)
+ * 4. 기존 웹 앱 URL(/exec)은 그대로 쓰면 됩니다. 주소가 바뀌면 index.html 의 VISION_URL 도 바꿔야 합니다.
+ *
+ * [알아둘 점]
+ * - 액세스 권한은 '모든 사용자'여야 사이트에서 부를 수 있습니다.
+ * - 무료 등급은 한도 초과 시 오류로 멈출 뿐 결제되지 않습니다.
  */
+
+// 앞에서부터 시도하고, 과부하·오류면 다음 모델로 넘어갑니다.
+var MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+var MODEL_TRIES = 2;                        // 모델당 시도 횟수
+var RETRY_WAIT_MS = 900;                    // 재시도 전 대기(모델 안에서만)
+var TRANSIENT = [429, 500, 502, 503, 504];  // 잠시 뒤 풀릴 수 있는 오류
 
 function doPost(e) {
   try {
@@ -41,44 +53,90 @@ function doPost(e) {
       '각 행의 길이는 정확히 [4, 5, 6, 7, 6, 5, 4] 여야 합니다.'
     ].join('\n');
 
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
-    var payload = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          { inlineData: { mimeType: mimeType, data: imageBase64 } }
-        ]
-      }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json'
+    var attempts = 0, last = null;
+    for (var i = 0; i < MODELS.length; i++) {
+      for (var t = 0; t < MODEL_TRIES; t++) {
+        attempts++;
+        var r = askGemini(MODELS[i], apiKey, prompt, imageBase64, mimeType);
+        if (r.ok) {
+          return jsonResponse({ ok: true, board: r.board, model: MODELS[i], attempts: attempts });
+        }
+        last = r;
+        // 설정·요청 자체의 문제면 다른 모델을 불러도 같다 — 바로 돌려준다.
+        if (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404) break;
+        if (t < MODEL_TRIES - 1) {
+          Utilities.sleep(RETRY_WAIT_MS * (t + 1));
+        }
       }
-    };
+      if (last && (last.status === 400 || last.status === 401 || last.status === 403)) break;
+    }
 
-    var res = UrlFetchApp.fetch(url, {
+    var status = (last && last.status) || 503;
+    var transient = TRANSIENT.indexOf(status) >= 0;
+    return jsonResponse({
+      ok: false,
+      error: 'Gemini API 오류 (' + status + ')',
+      detail: (last && last.detail) || '',
+      retryable: transient,
+      modelsTried: MODELS,
+      attempts: attempts
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err), retryable: true });
+  }
+}
+
+// 한 모델로 한 번 호출한다. {ok:true, board} 또는 {ok:false, status, detail}
+function askGemini(model, apiKey, prompt, imageBase64, mimeType) {
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+  var payload = {
+    contents: [{
+      parts: [
+        { text: prompt },
+        { inlineData: { mimeType: mimeType, data: imageBase64 } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  var res;
+  try {
+    res = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
       payload: JSON.stringify(payload),
       muteHttpExceptions: true
     });
-
-    var code = res.getResponseCode();
-    var text = res.getContentText();
-    if (code !== 200) {
-      return jsonResponse({ ok: false, error: 'Gemini API 오류 (' + code + ')', detail: text });
-    }
-
-    var parsed = JSON.parse(text);
-    var outText = parsed.candidates[0].content.parts[0].text;
-    var boardData = JSON.parse(outText);
-    return jsonResponse({ ok: true, board: boardData });
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err) });
+    return { ok: false, status: 503, detail: 'Apps Script 통신 오류: ' + String(err) };
   }
+
+  var code = res.getResponseCode();
+  var text = res.getContentText();
+  if (code !== 200) {
+    return { ok: false, status: code, detail: text };
+  }
+
+  var parsed, outText, boardData;
+  try {
+    parsed = JSON.parse(text);
+    outText = parsed.candidates[0].content.parts[0].text;
+    boardData = JSON.parse(outText);
+  } catch (err) {
+    return { ok: false, status: 502, detail: '판독 결과 형식 오류: ' + String(err) };
+  }
+  if (!boardData || !boardData.rows || boardData.rows.length !== 7) {
+    return { ok: false, status: 502, detail: '판독 결과가 37칸 형식이 아닙니다.' };
+  }
+  return { ok: true, board: boardData };
 }
 
 function doGet() {
-  return jsonResponse({ ok: true, service: 'bee-together-vision-proxy' });
+  return jsonResponse({ ok: true, service: 'bee-together-vision-proxy', version: 2, models: MODELS });
 }
 
 function jsonResponse(obj) {
