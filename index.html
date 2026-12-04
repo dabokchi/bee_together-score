@@ -789,7 +789,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
 
   function visionOnce(payload) {
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 55000);
     return fetch(VISION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
