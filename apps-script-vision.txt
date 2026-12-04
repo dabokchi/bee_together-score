@@ -19,7 +19,8 @@
  */
 
 // 앞에서부터 시도하고, 과부하·오류면 다음 모델로 넘어갑니다.
-var MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+// gemini-3.5-flash-lite 만 실제 동작이 확인된 모델이고, 나머지는 후보입니다(없는 모델이면 404로 즉시 건너뜀).
+var MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
 var MODEL_TRIES = 2;                        // 모델당 시도 횟수
 var RETRY_WAIT_MS = 900;                    // 재시도 전 대기(모델 안에서만)
 var TRANSIENT = [429, 500, 502, 503, 504];  // 잠시 뒤 풀릴 수 있는 오류
@@ -53,7 +54,7 @@ function doPost(e) {
       '각 행의 길이는 정확히 [4, 5, 6, 7, 6, 5, 4] 여야 합니다.'
     ].join('\n');
 
-    var attempts = 0, last = null;
+    var attempts = 0, last = null, transientErr = null;
     for (var i = 0; i < MODELS.length; i++) {
       for (var t = 0; t < MODEL_TRIES; t++) {
         attempts++;
@@ -62,6 +63,7 @@ function doPost(e) {
           return jsonResponse({ ok: true, board: r.board, model: MODELS[i], attempts: attempts });
         }
         last = r;
+        if (!transientErr && TRANSIENT.indexOf(r.status) >= 0) transientErr = r;
         // 설정·요청 자체의 문제면 다른 모델을 불러도 같다 — 바로 돌려준다.
         if (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404) break;
         if (t < MODEL_TRIES - 1) {
@@ -71,12 +73,13 @@ function doPost(e) {
       if (last && (last.status === 400 || last.status === 401 || last.status === 403)) break;
     }
 
-    var status = (last && last.status) || 503;
+    var finalErr = transientErr || last || { status: 503, detail: '' };
+    var status = finalErr.status || 503;
     var transient = TRANSIENT.indexOf(status) >= 0;
     return jsonResponse({
       ok: false,
       error: 'Gemini API 오류 (' + status + ')',
-      detail: (last && last.detail) || '',
+      detail: finalErr.detail || '',
       retryable: transient,
       modelsTried: MODELS,
       attempts: attempts
