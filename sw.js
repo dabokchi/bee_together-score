@@ -1,7 +1,7 @@
 /* 비투게더 점수계산기 — 오프라인에서도 열리도록 앱 껍데기만 캐시한다.
    index.html 은 네트워크 우선(수정본이 바로 반영), 나머지 자산은 캐시 우선.
    홍보영상(assets/promo.mp4, 11MB)은 프리캐시에 넣지 않고 서비스워커가 가로채지도 않는다. */
-const CACHE = 'beetogether-score-v8';
+const CACHE = 'beetogether-score-v9';
 const SHELL = [
   './',
   './index.html',
