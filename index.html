@@ -378,7 +378,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     <section class="card">
       <div class="card-h">
         <span class="step">STEP 1</span>
-        <h2>3대 공동 미션</h2>
+        <h2>2대 공동 미션</h2>
       </div>
       <div class="missions" id="missions">
         <button type="button" class="mission" data-m="queen" aria-pressed="false">
@@ -389,11 +389,6 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
         <button type="button" class="mission" data-m="flower" aria-pressed="false">
           <img class="mimg" src="assets/flower.png" alt="">
           <span class="mtxt"><b>바깥쪽 꽃 칸 6곳 모두 꽃</b><small>한 곳이라도 비면 벌집이 무너져요</small></span>
-          <span class="box">✓</span>
-        </button>
-        <button type="button" class="mission" data-m="env" aria-pressed="false">
-          <img class="mimg" src="assets/env.png" alt="">
-          <span class="mtxt"><b>환경 행동 타일 인원수 이상</b><small id="envCond">4개 이상 함께 심기</small></span>
           <span class="box">✓</span>
         </button>
       </div>
@@ -476,7 +471,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     mode: 'easy',
     count: 4,
     board: null,               // 사진으로 읽은 37칸 (없으면 null)
-    missions: { queen: false, flower: false, env: false },
+    missions: { queen: false, flower: false },
     players: P.map(function (p) {
       return {
         name: p.name, color: p.color,
@@ -544,7 +539,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
 
   function missionOk() {
     var m = state.missions;
-    return m.queen && m.flower && m.env;
+    return m.queen && m.flower;
   }
 
   // ── 사진 인식 (보드판 → 자동 계산) ───────────────────
@@ -636,16 +631,14 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     return stat;
   }
 
-  function boardMissions(rows, count) {
-    var env = countType(rows, 'E'), ok = true, i;
+  function boardMissions(rows) {
+    var ok = true, i;
     for (i = 0; i < OUTER.length; i++) {
       if (rows[OUTER[i][0]][OUTER[i][1]].type !== 'F') { ok = false; break; }
     }
     return {
       queen: rows[3][3].type === 'Q',
-      flower: ok,
-      env: env >= count,
-      envCount: env
+      flower: ok
     };
   }
 
@@ -654,7 +647,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   // 읽은 보드판을 state 에 전부 반영한다(이지·노말 두 모드 + 공동 미션)
   function applyBoard(rows) {
     state.board = rows;
-    var stat = analyzeBoard(rows), mis = boardMissions(rows, state.count), i, s, p, over = 0;
+    var stat = analyzeBoard(rows), mis = boardMissions(rows), i, s, p, over = 0;
     for (i = 0; i < 4; i++) {
       s = stat[TCOL[i]]; p = state.players[i];
       p.easy = {
@@ -676,7 +669,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
   }
 
   function setMissions(m) {
-    state.missions = { queen: !!m.queen, flower: !!m.flower, env: !!m.env };
+    state.missions = { queen: !!m.queen, flower: !!m.flower };
     paintMissions();
     syncStrip();
     syncRank();
@@ -900,7 +893,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       applyBoard(rows);
       el.photoStatus.innerHTML = '<div class="banner ok"><span class="bi">✓</span><span><b>사진 분석 완료!</b> ' +
         state.count + '인 · ' + (state.mode === 'easy' ? '이지' : '노말') + ' 기준으로 점수를 채웠어요.<br>' +
-        (missionOk() ? '3대 공동 미션도 모두 달성했어요.' : '공동 미션은 아래에서 확인해 주세요.') +
+        (missionOk() ? '2대 공동 미션도 모두 달성했어요.' : '공동 미션은 아래에서 확인해 주세요.') +
         '</span></div>';
       el.loadMask.hidden = true;
       el.gridCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1146,7 +1139,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     el.ranklist.innerHTML = html;
 
     el.resultBanner.innerHTML = missionOk()
-      ? '<div class="banner ok"><span class="bi">✓</span><span><b>3대 공동 미션 달성!</b> 모두 함께 벌집을 지켰어요.</span></div>'
+      ? '<div class="banner ok"><span class="bi">✓</span><span><b>2대 공동 미션 달성!</b> 모두 함께 벌집을 지켰어요.</span></div>'
       : '<div class="banner warn"><span class="bi">⚠</span><span><b>공동 미션 미달성 → 전원 패배</b><br>' +
         '하나라도 빠지면 점수와 상관없이 모두 패배예요. (점수는 연습용으로 계속 볼 수 있어요)</span></div>';
     el.missionBanner.innerHTML = el.resultBanner.innerHTML;
@@ -1158,7 +1151,6 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       : '<b>노말 · </b>숫자 합에 더해 꽃에 맞닿은 일벌(화분매개)·맞닿은 애벌레(군집 보육)가 개당 +2점(색 무관), 꽃 최다는 +3점';
     el.modeTag.textContent = state.mode === 'easy' ? '이지 모드' : '노말 모드';
     el.noteNormal.hidden = state.mode !== 'normal';
-    el.envCond.textContent = state.count + '개 이상 함께 심기';
     var b = el.segMode.querySelectorAll('button');
     for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', b[i].dataset.mode === state.mode);
     var c = el.segCount.querySelectorAll('button');
@@ -1176,7 +1168,6 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     el.modeHint = $('#modeHint');
     el.modeTag = $('#modeTag');
     el.noteNormal = $('#noteNormal');
-    el.envCond = $('#envCond');
     el.segMode = $('#segMode');
     el.segCount = $('#segCount');
     el.photoStatus = $('#photoStatus');
@@ -1265,11 +1256,6 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
       var n = +b.dataset.count;
       if (n === state.count) return;
       state.count = n;
-      // 사진으로 채운 판이 있으면 ‘환경 행동 인원수 이상’ 미션을 새 인원으로 다시 판정
-      if (state.board) {
-        state.missions.env = boardMissions(state.board, state.count).env;
-        paintMissions();
-      }
       syncMode();
       syncAll();
     });
@@ -1298,7 +1284,7 @@ h1 .pill{display:inline-block; vertical-align:middle; margin-left:2px; padding:4
     $('#reset').addEventListener('click', function () {
       if (!confirm('모든 점수와 미션 체크를 지우고 새 게임을 시작할까요?')) return;
       var z;
-      state.missions = { queen: false, flower: false, env: false };
+      state.missions = { queen: false, flower: false };
       for (var i = 0; i < 4; i++) {
         var p = state.players[i];
         for (z in p.easy) p.easy[z] = 0;
